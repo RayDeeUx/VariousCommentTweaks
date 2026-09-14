@@ -1,4 +1,6 @@
 # VariousCommentTweaks Changelog
+## v1.2.3
+- Minor refactors.
 ## v1.2.2
 - Port to GD 2.2081.
 ## v1.2.1

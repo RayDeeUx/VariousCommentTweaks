@@ -9,8 +9,9 @@ using namespace geode::prelude;
 
 class $modify(MyCustomListView, CustomListView) {
 	static CustomListView* create(cocos2d::CCArray* a, TableViewCellDelegate* b, float c, float d, int e, BoomListType f, float g) {
-		if (Utils::modEnabled() && f == BoomListType::Comment4 && Utils::getBool("compactProfileComments"))
+		if (Utils::modEnabled() && f == BoomListType::Comment4 && Utils::getBool("compactProfileComments")) {
 			f = BoomListType::Comment2;
+		}
 		return CustomListView::create(a, b, c, d, e, f, g);
 	}
 };

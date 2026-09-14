@@ -95,8 +95,8 @@ class $modify(MyCommentCell, CommentCell) {
 		layout->ignoreInvisibleChildren(true);
 		menu->setLayout(layout);
 		menu->setID(MENU_ID);
-		menu->setAnchorPoint({1.f, 0.5f});
-		if (Utils::getBool("largerButtons")) menu->setScale(1.2f); else menu->setScale(1.0f);
+		menu->setAnchorPoint({1.f, .5f});
+		menu->setScale(Utils::getBool("largerButtons") ? 1.2f : 1.f);
 		this->m_mainLayer->addChild(menu);
 
 		menu->setTag(-1);
@@ -117,15 +117,22 @@ class $modify(MyCommentCell, CommentCell) {
 			int numAsterisks = 0;
 			int numVerbs = 0;
 			for (const std::string& word : string::split(string::toLower(fields->originalCommentText), " ")) {
-				if (utils::string::startsWith(word, "*")) numAsterisks += 1;
+				if (utils::string::startsWith(word, "*")) {
+					numAsterisks += 1;
+				}
+
 				if (numAsterisks % 2 == 0) continue;
-				if (utils::string::endsWith(word, "ing") || utils::string::endsWith(word, "ed") || utils::string::endsWith(word, "s") || utils::string::endsWith(word, "es") || utils::string::endsWith(word, "ly"))
+
+				if (utils::string::endsWith(word, "ing") || utils::string::endsWith(word, "ed") || utils::string::endsWith(word, "s") || utils::string::endsWith(word, "es") || utils::string::endsWith(word, "ly")) {
 					numVerbs += 1;
+				}
+
 				if (utils::string::endsWith(word, "ing*") || utils::string::endsWith(word, "ed*") || utils::string::endsWith(word, "s*") || utils::string::endsWith(word, "es*") || utils::string::endsWith(word, "ly*")) {
 					numVerbs += 1;
 					numAsterisks += 1;
+				} else if (utils::string::endsWith(word, "*")) {
+					numAsterisks += 1;
 				}
-				else if (utils::string::endsWith(word, "*")) numAsterisks += 1;
 			}
 			if (numAsterisks > 1 && numVerbs > 0) {
 				MyCommentCell::passiveHidingComment("Comment contains concerning roleplay");
@@ -189,8 +196,9 @@ class $modify(MyCommentCell, CommentCell) {
 		const auto multilineBMFont = commentTextArea->getChildByType<MultilineBitmapFont>(0);
 		if (!multilineBMFont) return;
 
-		for (CCLabelBMFont* labelChild : CCArrayExt<CCLabelBMFont*>(multilineBMFont->m_lines))
+		for (CCLabelBMFont* labelChild : CCArrayExt<CCLabelBMFont*>(multilineBMFont->m_lines)) {
 			labelChild->setBlendFunc({GL_ONE_MINUS_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA});
+		}
 	}
 	void replaceButtonWithName(const GJComment* comment) {
 		if (!Utils::modEnabled() || !comment->m_hasLevelID || !Utils::getBool("nameInButton")) return;
@@ -238,8 +246,9 @@ class $modify(MyCommentCell, CommentCell) {
 		if (!Utils::modEnabled() || !Utils::getBool("translateComments")) return;
 		const auto fields = m_fields.self();
 		TranslateMenu* translateMenu = TranslateMenu::create(fields->originalCommentText);
-		if (!Utils::isModLoaded("timestepyt.deltarune_textboxes") && !CCKeyboardDispatcher::get()->getShiftKeyPressed())
+		if (!Utils::isModLoaded("timestepyt.deltarune_textboxes") && !CCKeyboardDispatcher::get()->getShiftKeyPressed()) {
 			return translateMenu->show();
+		}
 		TranslateMenu::encodeToURL(fields->originalCommentText);
 		const std::string& preferred = Utils::getString("preferredTranslator");
 		if (preferred == "Google") return translateMenu->onBoogleTranslate(nullptr);
@@ -291,6 +300,7 @@ class $modify(MyCommentCell, CommentCell) {
 
 		if (Utils::getBool("trulyHideIgnored") && reason == "Comment from someone you ignored") {
 			this->setUserObject("truly-ignored-comment"_spr, CCBool::create(true));
+			this->setUserFlag("truly-ignored-comment"_spr, true);
 			this->setPositionX(-65536);
 			this->setPositionY(-65536);
 			m_fields->isHidden = true;
