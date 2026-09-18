@@ -140,16 +140,16 @@ class $modify(MyCommentCell, CommentCell) {
 			}
 		} else if (Utils::getBool("hideLinks") && !isOwnComment) {
 			const std::string& lowercasedComment = geode::utils::string::toLower(fields->originalCommentText);
-			const bool slash = geode::utils::string::contains(lowercasedComment, "://"));
-			const bool com = geode::utils::string::contains(lowercasedComment, ".com"));
-			const bool ru = geode::utils::string::contains(lowercasedComment, ".ru"));
-			const bool ua = geode::utils::string::contains(lowercasedComment, ".ua"));
-			const bool cn = geode::utils::string::contains(lowercasedComment, ".cn"));
-			const bool co = geode::utils::string::contains(lowercasedComment, ".co"));
-			const bool net = geode::utils::string::contains(lowercasedComment, ".net"));
-			const bool edu = geode::utils::string::contains(lowercasedComment, ".edu"));
-			const bool org = geode::utils::string::contains(lowercasedComment, ".org"));
-			const bool gg = geode::utils::string::contains(lowercasedComment, ".gg"));
+			const bool slash = geode::utils::string::contains(lowercasedComment, "://");
+			const bool com = geode::utils::string::contains(lowercasedComment, ".com");
+			const bool ru = geode::utils::string::contains(lowercasedComment, ".ru");
+			const bool ua = geode::utils::string::contains(lowercasedComment, ".ua");
+			const bool cn = geode::utils::string::contains(lowercasedComment, ".cn");
+			const bool co = geode::utils::string::contains(lowercasedComment, ".co");
+			const bool net = geode::utils::string::contains(lowercasedComment, ".net");
+			const bool edu = geode::utils::string::contains(lowercasedComment, ".edu");
+			const bool org = geode::utils::string::contains(lowercasedComment, ".org");
+			const bool gg = geode::utils::string::contains(lowercasedComment, ".gg");
 			if (slash || com || ru || ua || cn || co || net || edu || org || gg) MyCommentCell::passiveHidingComment("Comment contains link");
 		}
 
