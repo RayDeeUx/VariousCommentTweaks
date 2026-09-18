@@ -42,16 +42,6 @@ $on_mod(Loaded) {
 	});
 }
 
-class $modify(MyMenuLayer, MenuLayer) {
-	bool init() {
-		if (!MenuLayer::init()) return false;
-
-		if (Manager::getSharedInstance()->calledAlready) return true;
-		const auto manager = Manager::getSharedInstance();
-		manager->calledAlready = true;
-
-		manager->ownUsername = utils::string::toLower(GameManager::get()->m_playerName);
-
-		return true;
-	}
-};
+$on_game(Loaded) {
+	Manager::getSharedInstance()->ownUsername = geode::utils::string::toLower(GameManager::get()->m_playerName);
+}

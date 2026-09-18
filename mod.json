@@ -119,8 +119,13 @@
 		},
 		"hideRoleplay": {
 			"name": "Roleplay Filter",
-			"description": "<cl>Original idea by jarvisdevil.</c>\n\nEnable a <cy>rudimentary</c> roleplay filter for comments.\n\n<cy>This is a purely cosmetic change, and is not customizable via the config directory. Some comments may be mistaken as roleplay, while others slip past the filter.</c>\n\n<cr>The fact that this feature needed to exist speaks a lot about the cesspool that the daily chat has become.</c>",
+			"description": "Enable a <cy>rudimentary</c> roleplay filter for comments.\n\n<cy>This is a purely cosmetic change, and is not customizable via the config directory. Some comments may be mistaken as roleplay, while others slip past the filter.</c>\n\n<cr>The fact that this feature needed to exist speaks a lot about the cesspool that the daily chat has become.</c>",
 			"type": "bool",
+			"default": true
+		},
+		"hideLinks": {
+			"name": "Super Primitive Links Filter",
+			"type": bool,
 			"default": true
 		},
 		"nameInButton": {

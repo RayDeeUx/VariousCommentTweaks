@@ -101,19 +101,19 @@ class $modify(MyCommentCell, CommentCell) {
 
 		menu->setTag(-1);
 
-		if (Utils::getBool("favoriteUsers") && Utils::contains<int>(manager->favoriteUsers, fields->authorAccountID)) {
+		if (Utils::getBool("favoriteUsers") && Utils::contains<int>(manager->favoriteUsers, fields->authorAccountID) && !isOwnComment) {
 			menu->setTag(1);
 			MyCommentCell::recolorCellBackground();
 			MyCommentCell::hideButtons(menu);
 			menu->setTag(-1);
-		} else if (Utils::getBool("ignorePeople") && Utils::contains<int>(manager->ignoredUsers, fields->authorAccountID)) {
+		} else if (Utils::getBool("ignorePeople") && Utils::contains<int>(manager->ignoredUsers, fields->authorAccountID) && !isOwnComment) {
 			MyCommentCell::passiveHidingComment("Comment from someone you ignored");
 			MyCommentCell::hideButtons(menu);
 			MyCommentCell::obfuscateUser(isLargeComment);
-		} else if (Utils::getBool("personalFilter") && manager->ownUsername != comment->m_userName && string::containsAny(string::toLower(fields->originalCommentText), manager->dislikedWords)) {
+		} else if (Utils::getBool("personalFilter") && !isOwnComment && string::containsAny(string::toLower(fields->originalCommentText), manager->dislikedWords)) {
 			MyCommentCell::passiveHidingComment("Comment contains word(s) you dislike");
 			MyCommentCell::hideButtons(menu, false);
-		} else if (Utils::getBool("hideRoleplay")) { // roleplay filter (inaccurate?)
+		} else if (Utils::getBool("hideRoleplay") && !isOwnComment) { // roleplay filter (inaccurate?)
 			int numAsterisks = 0;
 			int numVerbs = 0;
 			for (const std::string& word : string::split(string::toLower(fields->originalCommentText), " ")) {
@@ -138,6 +138,19 @@ class $modify(MyCommentCell, CommentCell) {
 				MyCommentCell::passiveHidingComment("Comment contains concerning roleplay");
 				MyCommentCell::hideButtons(menu, false);
 			}
+		} else if (Utils::getBool("hideLinks") && !isOwnComment) {
+			const std::string& lowercasedComment = geode::utils::string::toLower(fields->originalCommentText);
+			const bool slash = geode::utils::string::contains(lowercasedComment, "://"));
+			const bool com = geode::utils::string::contains(lowercasedComment, ".com"));
+			const bool ru = geode::utils::string::contains(lowercasedComment, ".ru"));
+			const bool ua = geode::utils::string::contains(lowercasedComment, ".ua"));
+			const bool cn = geode::utils::string::contains(lowercasedComment, ".cn"));
+			const bool co = geode::utils::string::contains(lowercasedComment, ".co"));
+			const bool net = geode::utils::string::contains(lowercasedComment, ".net"));
+			const bool edu = geode::utils::string::contains(lowercasedComment, ".edu"));
+			const bool org = geode::utils::string::contains(lowercasedComment, ".org"));
+			const bool gg = geode::utils::string::contains(lowercasedComment, ".gg"));
+			if (slash || com || ru || ua || cn || co || net || edu || org || gg) MyCommentCell::passiveHidingComment("Comment contains link");
 		}
 
 		MyCommentCell::likeBaitExterminator(comment, isOwnComment);
