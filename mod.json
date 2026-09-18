@@ -125,7 +125,7 @@
 		},
 		"hideLinks": {
 			"name": "Super Primitive Links Filter",
-			"type": bool,
+			"type": "bool",
 			"default": true
 		},
 		"nameInButton": {
