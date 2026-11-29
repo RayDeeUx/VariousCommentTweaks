@@ -62,7 +62,7 @@ class $modify(MyCommentCell, CommentCell) {
 		} else if (Utils::getBool("ignorePeople") && Utils::contains<int>(manager->ignoredUsers, fields->authorAccountID) && !isOwnComment) {
 			MyCommentCell::passiveHidingComment("Comment from someone you ignored");
 			// MyCommentCell::hideButtons(menu);
-			// MyCommentCell::obfuscateUser(isLargeComment);
+			MyCommentCell::obfuscateUser(isLargeComment);
 		} else if (Utils::getBool("personalFilter") && !isOwnComment && string::containsAny(string::toLower(fields->originalCommentText), manager->dislikedWords)) {
 			MyCommentCell::passiveHidingComment("Comment contains word(s) you dislike");
 			// MyCommentCell::hideButtons(menu, false);
@@ -217,8 +217,9 @@ class $modify(MyCommentCell, CommentCell) {
 			this->m_mainLayer->addChild(fakeLabel);
 		}
 
-		if (const auto highlight = this->m_mainLayer->getChildByID(FAVORITE_USER_HIGHLIGHT))
+		if (const auto highlight = this->m_mainLayer->getChildByID(FAVORITE_USER_HIGHLIGHT)) {
 			highlight->setVisible(isHiddenBefore);
+		}
 
 		if (this->m_height == 36) {
 			const auto label = static_cast<CCLabelBMFont*>(this->getChildByIDRecursive("comment-text-label"));
@@ -257,25 +258,6 @@ class $modify(MyCommentCell, CommentCell) {
 
 		fakeLabel->setPosition(commentTextArea->getPosition());
 		return fakeLabel->setAnchorPoint({0.f, 1.f});
-	}
-	static void hideButtons(CCNode* node, const bool hideIgnoreAndFavoriteButtons = true) {
-		if (!Utils::modEnabled() || !node) return;
-		if (Utils::getBool("toggleCommentVisibility")) {
-			if (CCNode* hideToggler = node->getChildByIDRecursive("hidden-toggler"_spr); node->getTag() != 1) {
-				hideToggler->setVisible(false);
-			}
-		}
-		if (Utils::getBool("ignorePeople") && hideIgnoreAndFavoriteButtons) {
-			if (CCNode* ignoreButton = node->getChildByIDRecursive("ignore-button"_spr)) {
-				ignoreButton->setVisible(false);
-			}
-		}
-		if (Utils::getBool("favoriteUsers") && hideIgnoreAndFavoriteButtons) {
-			if (CCNode *favoriteButton = node->getChildByIDRecursive("favorite-button"_spr)) {
-				favoriteButton->setVisible(false);
-			}
-		}
-		node->updateLayout();
 	}
 	void recolorCellBackground() {
 		if (!Utils::modEnabled() || !Utils::getBool("favoriteUsers") || !this->m_mainLayer || this->m_mainLayer->getChildByID(FAVORITE_USER_HIGHLIGHT) || Manager::getSharedInstance()->doNotHighlight || m_accountComment) return;
@@ -363,7 +345,7 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 	}
 	void onVCTHide(CCObject*) {
 		if (!Utils::modEnabled() || !Utils::getBool("toggleCommentVisibility") || !m_mainLayer) return;
-		modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data())->hideCommentVCT();
+		MyCommentOptionsPopup::passiveHidingComment();
 	}
 	void onVCTIgnore(CCObject*) {
 		if (!Utils::modEnabled() || !Utils::getBool("ignorePeople") || !m_mainLayer) return;
@@ -374,8 +356,8 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		if (accID == 71) return Notification::create("Nice try, but you can't ignore RobTop!")->show();
 		if (accID < 1) return Notification::create("Oof! That's an unregistered user.")->show();
 		if (!Utils::addIgnoredUser(accID, fields->authorUsername)) return;
-		comment->passiveHidingComment("Comment from someone you ignored");
-		MyCommentCell::hideButtons(this->m_mainLayer->getChildByID(MENU_ID));
+		MyCommentOptionsPopup::passiveHidingComment("Comment from someone you ignored");
+		MyCommentOptionsPopup::hideButtons(this->m_mainLayer->getChildByID(MENU_ID));
 		Notification::create(fmt::format("{} was ignored!", fields->authorUsername))->show();
 	}
 	void onVCTFavorite(CCObject*) {
@@ -386,9 +368,8 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		if (fields->authorUsername == Manager::getSharedInstance()->ownUsername) return Notification::create("You can't favorite yourself!")->show();
 		if (accID < 1) return Notification::create("Oof! That's an unregistered user.")->show();
 		if (!Utils::addFavoriteUser(accID, fields->authorUsername)) return;
-		const auto menu = this->m_mainLayer->getChildByID(MENU_ID);
 		comment->recolorCellBackground();
-		MyCommentCell::hideButtons(menu);
+		MyCommentOptionsPopup::hideButtons(this->m_mainLayer->getChildByID(MENU_ID));
 		Notification::create(fmt::format("{} is now a favorite user!", fields->authorUsername))->show();
 	}
 	bool init(GJComment* comment, bool p1) {
@@ -441,13 +422,151 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		menu->setContentWidth(200.f);
 		menu->setPosition(this->m_mainLayer->getContentSize() / 2.f);
 		menu->setPositionY(70.f);
-
-		menu->setLayout(RowLayout::create()->setGap(-2.f)->setDefaultScaleLimits(.5f, 1.f)->ignoreInvisibleChildren(true));
-		menu->setID(MENU_ID);
 		menu->setAnchorPoint({.5f, 1.f});
 		menu->setScale(Utils::getBool("largerButtons") ? 1.2f : 1.f);
+		menu->setID(MENU_ID);
+
+		CCLabelBMFont* fakeLabel = CCLabelBMFont::create(" ", "chatFont.fnt");
+		fakeLabel->setVisible(false);
+		fakeLabel->setID(REPLACEMENT_ID);
+		if (Utils::getBool("blendingComments")) fakeLabel->setBlendFunc({GL_ONE_MINUS_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA});
+		this->m_mainLayer->addChild(fakeLabel);
+
+		Manager* manager = Manager::getSharedInstance();
+		const auto originalCommentFields = modify_cast<MyCommentCell*>(fields->m_commentCell.data())->m_fields.self();
+
+		if (Utils::getBool("favoriteUsers") && Utils::contains<int>(manager->favoriteUsers, originalCommentFields->authorAccountID) && !isOwnComment) {
+			this->recolorCellBackground();
+			MyCommentOptionsPopup::hideButtons(menu);
+		} else if (Utils::getBool("ignorePeople") && Utils::contains<int>(manager->ignoredUsers, originalCommentFields->authorAccountID) && !isOwnComment) {
+			MyCommentOptionsPopup::passiveHidingComment("Comment from someone you ignored");
+			MyCommentOptionsPopup::hideButtons(menu);
+			MyCommentOptionsPopup::obfuscateUser();
+		} else if (Utils::getBool("personalFilter") && !isOwnComment && string::containsAny(string::toLower(originalCommentFields->originalCommentText), manager->dislikedWords)) {
+			MyCommentOptionsPopup::passiveHidingComment("Comment contains word(s) you dislike");
+			MyCommentOptionsPopup::hideButtons(menu, false);
+		} else if (Utils::getBool("hideRoleplay") && !isOwnComment) { // roleplay filter (inaccurate?)
+			int numAsterisks = 0;
+			int numVerbs = 0;
+			for (const std::string& word : string::split(string::toLower(originalCommentFields->originalCommentText), " ")) {
+				if (utils::string::startsWith(word, "*")) {
+					numAsterisks += 1;
+				}
+
+				if (numAsterisks % 2 == 0) continue;
+
+				if (utils::string::endsWith(word, "ing") || utils::string::endsWith(word, "ed") || utils::string::endsWith(word, "s") || utils::string::endsWith(word, "es") || utils::string::endsWith(word, "ly")) {
+					numVerbs += 1;
+				}
+
+				if (utils::string::endsWith(word, "ing*") || utils::string::endsWith(word, "ed*") || utils::string::endsWith(word, "s*") || utils::string::endsWith(word, "es*") || utils::string::endsWith(word, "ly*")) {
+					numVerbs += 1;
+					numAsterisks += 1;
+				} else if (utils::string::endsWith(word, "*")) {
+					numAsterisks += 1;
+				}
+			}
+			if (numAsterisks > 1 && numVerbs > 0) {
+				MyCommentOptionsPopup::passiveHidingComment("Comment contains concerning roleplay");
+				MyCommentOptionsPopup::hideButtons(menu, false);
+			}
+		}
+
+		menu->setLayout(RowLayout::create()->setGap(-2.f)->setDefaultScaleLimits(.5f, 1.f)->ignoreInvisibleChildren(true));
 		this->m_mainLayer->addChild(menu);
 
 		return true;
+	}
+	void obfuscateUser() {
+		const auto origComment = modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data());
+		if (!origComment || !this->m_mainLayer || !Utils::getBool("obfuscateIgnored") || !Utils::modEnabled() || Manager::getSharedInstance()->doNotHighlight || origComment->m_accountComment) return;
+
+		CCLabelBMFont* usernameLabel = nullptr;
+		for (CCNode* childNode : this->m_mainLayer->getChildrenExt<CCNode>()) {
+			if (geode::cocos::getObjectName(childNode) != "CCLabelBMFont" && geode::cocos::getObjectName(childNode) != "cocos2d::CCLabelBMFont") continue;
+			if (static_cast<CCLabelBMFont*>(childNode)->getString() == this->m_comment->m_userName || static_cast<CCLabelBMFont*>(childNode)->getString() == origComment->m_comment->m_userName) {
+				usernameLabel = static_cast<CCLabelBMFont*>(childNode);
+				break;
+			}
+		}
+
+		if (!usernameLabel) return log::info("[commentoptionspopup, obfuscateUser] could not find username");
+
+		const float originalWidth = usernameLabel->getContentWidth();
+		const float originalScale = usernameLabel->getScale();
+
+		const std::string& ssn = utils::numToString(origComment->m_fields->authorAccountID);
+		const std::string& lastFourSSN = ssn.length() > 4 ? ssn.substr(ssn.length() - 4) : ssn;
+		usernameLabel->setString(fmt::format("IgnoredUser{}", lastFourSSN).c_str());
+	}
+	void passiveHidingComment(const std::string_view reason = "Comment was hidden manually") {
+		if (!Utils::modEnabled() || !this->m_mainLayer) return;
+		const auto origComment = modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data());
+		if (!origComment) return;
+		if (!this->m_mainLayer->getChildByType<TextArea>(0)) return;
+		auto origCommentNode = this->m_mainLayer->getChildByType<TextArea>(0);
+		if (const auto fakeLabel = this->m_mainLayer->getChildByID(REPLACEMENT_ID)) {
+			static_cast<CCLabelBMFont*>(fakeLabel)->setString(formattedReason);
+			fakeLabel->setVisible(origComment->m_fields->isHidden);
+			origCommentNode->setVisible(!origComment->m_fields->isHidden);
+			fakeLabel->setPosition(origCommentNode->getPosition());
+			fakeLabel->setAnchorPoint(origCommentNode->getAnchorPoint());
+		}
+		if (const auto highlight = this->m_mainLayer->getChildByID(FAVORITE_USER_HIGHLIGHT)) {
+			highlight->setVisible(!origComment->m_fields->isHidden);
+		}
+		origComment->hideCommentVCT(reason);
+	}
+	static void hideButtons(CCNode* node, const bool hideIgnoreAndFavoriteButtons = true) {
+		if (!Utils::modEnabled() || !node) return;
+		if (Utils::getBool("toggleCommentVisibility")) {
+			if (CCNode* hideToggler = node->getChildByIDRecursive("hidden-toggler"_spr)) {
+				hideToggler->setVisible(false);
+			}
+		}
+		if (Utils::getBool("ignorePeople") && hideIgnoreAndFavoriteButtons) {
+			if (CCNode* ignoreButton = node->getChildByIDRecursive("ignore-button"_spr)) {
+				ignoreButton->setVisible(false);
+			}
+		}
+		if (Utils::getBool("favoriteUsers") && hideIgnoreAndFavoriteButtons) {
+			if (CCNode *favoriteButton = node->getChildByIDRecursive("favorite-button"_spr)) {
+				favoriteButton->setVisible(false);
+			}
+		}
+		node->updateLayout();
+	}
+	void recolorCellBackground() {
+		const auto origComment = modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data());
+		if (!Utils::modEnabled() || !Utils::getBool("favoriteUsers") || !this->m_mainLayer || this->m_mainLayer->getChildByID(FAVORITE_USER_HIGHLIGHT) || Manager::getSharedInstance()->doNotHighlight || origComment->m_accountComment || !this->m_mainLayer->getChildByType<CCScale9Sprite>(0)) return;
+		const bool isHidden = !origComment->m_fields->isHidden;
+		CCScale9Sprite* bg = this->m_mainLayer->getChildByType<CCScale9Sprite>(0);
+		if (false && Utils::getBool("gradientHighlight")) {
+			const bool isLargeComment = origComment->m_height != 36;
+			CCSprite* gradientHighlight = isLargeComment ? CCSprite::createWithSpriteFrameName("largeHighlight.png"_spr) : CCSprite::createWithSpriteFrameName("tinyHighlight.png"_spr);
+			auto [r, g, b, a] = Utils::getColorAlpha("favoriteUserColor");
+			gradientHighlight->setColor({r, g, b});
+			gradientHighlight->setOpacity(a);
+			gradientHighlight->setAnchorPoint({.5f, .5f});
+			gradientHighlight->setBlendFunc({GL_ONE, GL_ONE_MINUS_CONSTANT_ALPHA});
+			gradientHighlight->setScaleX(bg->getContentWidth() / gradientHighlight->getContentWidth());
+			gradientHighlight->setScaleY(bg->getContentHeight() / gradientHighlight->getContentHeight());
+			gradientHighlight->setID(FAVORITE_USER_HIGHLIGHT);
+			bg->setZOrder(bg->getZOrder() - 2);
+			gradientHighlight->setZOrder(bg->getZOrder() + 2);
+			gradientHighlight->setPosition(bg->getPosition());
+			this->m_mainLayer->addChild(gradientHighlight);
+			return gradientHighlight->setVisible(isHidden);
+		}
+		CCLayerColor* highlight = CCLayerColor::create(Utils::getColorAlpha("favoriteUserColor"));
+		highlight->setContentSize({bg->getContentWidth(), bg->getContentHeight()});
+		highlight->setAnchorPoint({.5f, .5f});
+		highlight->ignoreAnchorPointForPosition(false);
+		highlight->setID(FAVORITE_USER_HIGHLIGHT);
+		bg->setZOrder(bg->getZOrder() - 2);
+		highlight->setZOrder(bg->getZOrder() + 2);
+		highlight->setPosition(bg->getPosition());
+		this->m_mainLayer->addChild(highlight);
+		return highlight->setVisible(isHidden);
 	}
 };

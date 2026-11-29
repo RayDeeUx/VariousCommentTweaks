@@ -29,15 +29,6 @@ bool TranslateMenu::init(const std::string& text) {
 	this->m_bgSprite->setID("background"_spr);
 	TranslateMenu::encodeToURL(text);
 
-	ButtonSprite* cancelButton = ButtonSprite::create("    Close", "goldFont.fnt", "GJ_button_01.png", 0.7f);
-	CCMenuItemSpriteExtra* cancelTranslateButton = CCMenuItemSpriteExtra::create(cancelButton, this, menu_selector(TranslateMenu::onClose));
-	CCSprite* cancelButtonLogo = CCSprite::createWithSpriteFrameName("GJ_deleteIcon_001.png");
-	cancelButtonLogo->setScale(0.9f);
-	cancelButtonLogo->setID("cancel-logo"_spr);
-	cancelButton->addChild(cancelButtonLogo);
-	cancelButtonLogo->setPosition({24, 15});
-	cancelTranslateButton->setID("cancel-button"_spr);
-
 	ButtonSprite* libreTranslate = ButtonSprite::create("    LibreTranslate", "goldFont.fnt", "GJ_button_01.png", 0.7f);
 	CCMenuItemSpriteExtra* libreTranslateButton = CCMenuItemSpriteExtra::create(libreTranslate, this, menu_selector(TranslateMenu::onLibreTranslate));
 	CCSprite* libreTranslateLogo = CCSprite::createWithSpriteFrameName("libreTranslate.png"_spr);
@@ -72,7 +63,6 @@ bool TranslateMenu::init(const std::string& text) {
 
 	CCMenu* buttonMenu = CCMenu::create();
 	buttonMenu->setContentWidth(390.f);
-	buttonMenu->addChild(cancelTranslateButton);
 	buttonMenu->addChild(libreTranslateButton);
 	buttonMenu->addChild(deeplTranslateButton);
 	buttonMenu->addChild(boogleTranslateButton);
