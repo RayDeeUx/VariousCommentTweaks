@@ -345,7 +345,8 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 	}
 	void onVCTHide(CCObject*) {
 		if (!Utils::modEnabled() || !Utils::getBool("toggleCommentVisibility") || !m_mainLayer) return;
-		MyCommentOptionsPopup::passiveHidingComment();
+		modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data())->hideCommentVCT();
+		MyCommentOptionsPopup::passiveHidingComment("Comment was hidden manually", false);
 	}
 	void onVCTIgnore(CCObject*) {
 		if (!Utils::modEnabled() || !Utils::getBool("ignorePeople") || !m_mainLayer) return;
@@ -356,8 +357,11 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		if (accID == 71) return Notification::create("Nice try, but you can't ignore RobTop!")->show();
 		if (accID < 1) return Notification::create("Oof! That's an unregistered user.")->show();
 		if (!Utils::addIgnoredUser(accID, fields->authorUsername)) return;
+		if (fields->isHidden) MyCommentOptionsPopup::passiveHidingComment("Comment was hidden manually");
 		MyCommentOptionsPopup::passiveHidingComment("Comment from someone you ignored");
+		MyCommentOptionsPopup::passiveHidingComment("Comment from someone you ignored", false);
 		MyCommentOptionsPopup::hideButtons(this->m_mainLayer->getChildByID(MENU_ID));
+		MyCommentOptionsPopup::obfuscateUser();
 		Notification::create(fmt::format("{} was ignored!", fields->authorUsername))->show();
 	}
 	void onVCTFavorite(CCObject*) {
@@ -383,14 +387,17 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		const bool isOwnComment = utils::string::toLower(comment->m_userName) == Manager::getSharedInstance()->ownUsername;
 		constexpr float spriteScale = 1.35f;
 
+		auto originalComment = modify_cast<MyCommentCell*>(fields->m_commentCell.data());
+		auto originalCommentFields = originalComment->m_fields.self();
+
 		CCSprite* copyButtonSprite = CCSprite::createWithSpriteFrameName("copy.png"_spr);
 		copyButtonSprite->setScale(spriteScale);
 		CCMenuItemSpriteExtra* copyStuffButton = CCMenuItemSpriteExtra::create(copyButtonSprite, this, menu_selector(MyCommentOptionsPopup::onVCTCopy));
 		copyStuffButton->setID("copy-button"_spr);
 
-		CCSprite* markAsHiddenSprite = CCSprite::createWithSpriteFrameName(modify_cast<MyCommentCell*>(fields->m_commentCell.data())->m_fields->isHidden ? "show.png"_spr : "hide.png"_spr);
+		CCSprite* markAsHiddenSprite = CCSprite::createWithSpriteFrameName(originalCommentFields->isHidden ? "show.png"_spr : "hide.png"_spr);
 		markAsHiddenSprite->setID("mark-as-hidden"_spr);
-		CCSprite* markAsVisibleSprite = CCSprite::createWithSpriteFrameName(modify_cast<MyCommentCell*>(fields->m_commentCell.data())->m_fields->isHidden ? "hide.png"_spr : "show.png"_spr);
+		CCSprite* markAsVisibleSprite = CCSprite::createWithSpriteFrameName(originalCommentFields->isHidden ? "hide.png"_spr : "show.png"_spr);
 		markAsVisibleSprite->setID("mark-as-visible"_spr);
 		CCMenuItemToggler* markAsHiddenToggler = CCMenuItemToggler::create(markAsHiddenSprite, markAsVisibleSprite, this, menu_selector(MyCommentOptionsPopup::onVCTHide));
 		markAsHiddenToggler->setID("hidden-toggler"_spr);
@@ -413,7 +420,7 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		CCMenu* menu = CCMenu::create();
 		if (Utils::getBool("copyCommentText")) menu->addChild(copyStuffButton);
 		if (Utils::getBool("toggleCommentVisibility")) menu->addChild(markAsHiddenToggler);
-		if (!isOwnComment && modify_cast<MyCommentCell*>(fields->m_commentCell.data())->m_fields->authorAccountID > 0) {
+		if (!isOwnComment && originalCommentFields->authorAccountID > 0) {
 			if (Utils::getBool("ignorePeople")) menu->addChild(ignoreButton);
 			if (Utils::getBool("favoriteUsers")) menu->addChild(favoriteButton);
 		}
@@ -433,7 +440,6 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		this->m_mainLayer->addChild(fakeLabel);
 
 		Manager* manager = Manager::getSharedInstance();
-		const auto originalCommentFields = modify_cast<MyCommentCell*>(fields->m_commentCell.data())->m_fields.self();
 
 		if (Utils::getBool("favoriteUsers") && Utils::contains<int>(manager->favoriteUsers, originalCommentFields->authorAccountID) && !isOwnComment) {
 			this->recolorCellBackground();
@@ -472,6 +478,10 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 			}
 		}
 
+		if (originalCommentFields->isHidden) {
+			MyCommentOptionsPopup::passiveHidingComment("Comment was hidden manually", false);
+		}
+
 		menu->setLayout(RowLayout::create()->setGap(-2.f)->setDefaultScaleLimits(.5f, 1.f)->ignoreInvisibleChildren(true));
 		this->m_mainLayer->addChild(menu);
 
@@ -492,20 +502,19 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 
 		if (!usernameLabel) return log::info("[commentoptionspopup, obfuscateUser] could not find username");
 
-		const float originalWidth = usernameLabel->getContentWidth();
-		const float originalScale = usernameLabel->getScale();
-
 		const std::string& ssn = utils::numToString(origComment->m_fields->authorAccountID);
 		const std::string& lastFourSSN = ssn.length() > 4 ? ssn.substr(ssn.length() - 4) : ssn;
 		usernameLabel->setString(fmt::format("IgnoredUser{}", lastFourSSN).c_str());
 	}
-	void passiveHidingComment(const std::string_view reason = "Comment was hidden manually") {
+	void passiveHidingComment(const std::string_view reason, const bool passDownToCommentCell = true) {
 		if (!Utils::modEnabled() || !this->m_mainLayer) return;
 		const auto origComment = modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data());
 		if (!origComment) return;
 		if (!this->m_mainLayer->getChildByType<TextArea>(0)) return;
 		auto origCommentNode = this->m_mainLayer->getChildByType<TextArea>(0);
+		CCNode* tempNode = nullptr;
 		if (const auto fakeLabel = this->m_mainLayer->getChildByID(REPLACEMENT_ID)) {
+			tempNode = fakeLabel;
 			static_cast<CCLabelBMFont*>(fakeLabel)->setString(formattedReason);
 			fakeLabel->setVisible(origComment->m_fields->isHidden);
 			origCommentNode->setVisible(!origComment->m_fields->isHidden);
@@ -515,7 +524,12 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		if (const auto highlight = this->m_mainLayer->getChildByID(FAVORITE_USER_HIGHLIGHT)) {
 			highlight->setVisible(!origComment->m_fields->isHidden);
 		}
-		origComment->hideCommentVCT(reason);
+		if (passDownToCommentCell) {
+			origComment->hideCommentVCT(reason);
+		} else {
+			if (tempNode) tempNode->setVisible(origComment->m_fields->isHidden);
+			origCommentNode->setVisible(!origComment->m_fields->isHidden);
+		}
 	}
 	static void hideButtons(CCNode* node, const bool hideIgnoreAndFavoriteButtons = true) {
 		if (!Utils::modEnabled() || !node) return;
@@ -541,23 +555,6 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		if (!Utils::modEnabled() || !Utils::getBool("favoriteUsers") || !this->m_mainLayer || this->m_mainLayer->getChildByID(FAVORITE_USER_HIGHLIGHT) || Manager::getSharedInstance()->doNotHighlight || origComment->m_accountComment || !this->m_mainLayer->getChildByType<CCScale9Sprite>(0)) return;
 		const bool isHidden = !origComment->m_fields->isHidden;
 		CCScale9Sprite* bg = this->m_mainLayer->getChildByType<CCScale9Sprite>(0);
-		if (false && Utils::getBool("gradientHighlight")) {
-			const bool isLargeComment = origComment->m_height != 36;
-			CCSprite* gradientHighlight = isLargeComment ? CCSprite::createWithSpriteFrameName("largeHighlight.png"_spr) : CCSprite::createWithSpriteFrameName("tinyHighlight.png"_spr);
-			auto [r, g, b, a] = Utils::getColorAlpha("favoriteUserColor");
-			gradientHighlight->setColor({r, g, b});
-			gradientHighlight->setOpacity(a);
-			gradientHighlight->setAnchorPoint({.5f, .5f});
-			gradientHighlight->setBlendFunc({GL_ONE, GL_ONE_MINUS_CONSTANT_ALPHA});
-			gradientHighlight->setScaleX(bg->getContentWidth() / gradientHighlight->getContentWidth());
-			gradientHighlight->setScaleY(bg->getContentHeight() / gradientHighlight->getContentHeight());
-			gradientHighlight->setID(FAVORITE_USER_HIGHLIGHT);
-			bg->setZOrder(bg->getZOrder() - 2);
-			gradientHighlight->setZOrder(bg->getZOrder() + 2);
-			gradientHighlight->setPosition(bg->getPosition());
-			this->m_mainLayer->addChild(gradientHighlight);
-			return gradientHighlight->setVisible(isHidden);
-		}
 		CCLayerColor* highlight = CCLayerColor::create(Utils::getColorAlpha("favoriteUserColor"));
 		highlight->setContentSize({bg->getContentWidth(), bg->getContentHeight()});
 		highlight->setAnchorPoint({.5f, .5f});
