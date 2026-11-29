@@ -391,6 +391,7 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		if (accID < 1) return Notification::create("Oof! That's an unregistered user.")->show();
 		if (!Utils::addFavoriteUser(accID, fields->authorUsername)) return;
 		comment->recolorCellBackground();
+		this->recolorCellBackground();
 		MyCommentOptionsPopup::hideButtons(this->m_mainLayer->getChildByID(MENU_ID));
 		Notification::create(fmt::format("{} is now a favorite user!", fields->authorUsername))->show();
 	}
@@ -446,7 +447,6 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 
 		menu->setContentWidth(200.f);
 		menu->setPosition(this->m_mainLayer->getContentSize() / 2.f);
-		menu->setPositionY(70.f);
 		menu->setAnchorPoint({.5f, 1.f});
 		menu->setScale(Utils::getBool("largerButtons") ? 1.2f : 1.f);
 		menu->setID(MENU_ID);
@@ -501,6 +501,7 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		}
 
 		menu->setLayout(RowLayout::create()->setGap(-2.f)->setDefaultScaleLimits(.5f, 1.f)->ignoreInvisibleChildren(true));
+		menu->setPositionY(menu->getPositionY() - (this->m_mainLayer->getChildByType<CCScale9Sprite>(0)->getContentHeight() / 2.f) - (menu->getContentHeight() / 3.f));
 		this->m_mainLayer->addChild(menu);
 
 		return true;
