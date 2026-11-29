@@ -1,3 +1,4 @@
+#include <Geode/modify/CommentOptionsPopup.hpp>
 #include <Geode/modify/CommentCell.hpp>
 #include "TranslateMenu.hpp"
 #include "Manager.hpp"
@@ -8,19 +9,28 @@
 #define FAVORITE_USER_HIGHLIGHT "favorite-user-highlight"_spr
 #define formattedReason fmt::format("[{}]", reason).c_str()
 
+// CommentOptionsPopup
+
 using namespace geode::prelude;
 
 class $modify(MyCommentCell, CommentCell) {
 	static void onModify(auto& self) {
 		(void) self.setHookPriority("CommentCell::loadFromComment", -3999); // using -3999 int prio because im doing stuff before AND after a function call and an enum would make it unclear. also -2123456789 prio on top
+		(void) self.setHookPriority("CommentCell::onMoreOptions", -3999); // using -3999 int prio because im doing stuff before AND after a function call and an enum would make it unclear. also -2123456789 prio on top
 	}
 	struct Fields {
-		int authorAccountID;
-		std::string authorUsername;
-		std::string originalCommentText;
+		int authorAccountID {};
+		std::string authorUsername {};
+		std::string originalCommentText {};
 		bool isHidden = false;
-		int originalLikeCount;
+		int originalLikeCount {};
+		~Fields() {};
 	};
+	void onMoreOptions(CCObject* sender) {
+		Manager::getSharedInstance()->currentComment = geode::Ref(this);
+		CommentCell::onMoreOptions(sender);
+		Manager::getSharedInstance()->currentComment = nullptr;
+	}
 	void loadFromComment(GJComment* comment) {
 		const auto fields = m_fields.self();
 		fields->originalCommentText = comment->m_commentString; // store comment text early before other mods edit the member variable
@@ -46,73 +56,16 @@ class $modify(MyCommentCell, CommentCell) {
 		const float spriteScale = isLargeComment ? 1.35f : 1.45f;
 		const float menuContentWidth = !isLargeComment ? 40.f : 50.f;
 
-		CCSprite* copyButtonSprite = CCSprite::createWithSpriteFrameName("copy.png"_spr);
-		copyButtonSprite->setScale(spriteScale);
-		CCMenuItemSpriteExtra* copyStuffButton = CCMenuItemSpriteExtra::create(copyButtonSprite, this, menu_selector(MyCommentCell::onVCTCopy));
-		copyStuffButton->setID("copy-button"_spr);
-
-		CCSprite* markAsHiddenSprite = CCSprite::createWithSpriteFrameName("show.png"_spr);
-		markAsHiddenSprite->setID("mark-as-hidden"_spr);
-		CCSprite* markAsVisibleSprite = CCSprite::createWithSpriteFrameName("hide.png"_spr);
-		markAsVisibleSprite->setID("mark-as-visible"_spr);
-		CCMenuItemToggler* markAsHiddenToggler = CCMenuItemToggler::create(markAsHiddenSprite, markAsVisibleSprite, this, menu_selector(MyCommentCell::onVCTHide));
-		markAsHiddenToggler->setID("hidden-toggler"_spr);
-
-		CCSprite* ignoreButtonSprite = CCSprite::createWithSpriteFrameName("ignore.png"_spr);
-		ignoreButtonSprite->setScale(spriteScale);
-		CCMenuItemSpriteExtra* ignoreButton = CCMenuItemSpriteExtra::create(ignoreButtonSprite, this, menu_selector(MyCommentCell::onVCTIgnore));
-		ignoreButton->setID("ignore-button"_spr);
-
-		CCSprite* favoriteButtonSprite = CCSprite::createWithSpriteFrameName("favorite.png"_spr);
-		favoriteButtonSprite->setScale(0.9f);
-		CCMenuItemSpriteExtra* favoriteButton = CCMenuItemSpriteExtra::create(favoriteButtonSprite, this, menu_selector(MyCommentCell::onVCTFavorite));
-		favoriteButton->setID("favorite-button"_spr);
-
-		CCSprite* translateButtonSprite = CCSprite::createWithSpriteFrameName("translate.png"_spr);
-		translateButtonSprite->setScale(spriteScale);
-		CCMenuItemSpriteExtra* translateButton = CCMenuItemSpriteExtra::create(translateButtonSprite, this, menu_selector(MyCommentCell::onVCTTrans));
-		translateButton->setID("translate-button"_spr);
-
-		const float dateLabelScale = dateLabel->getScale();
-
-		CCMenu* menu = CCMenu::create();
-		if (Utils::getBool("copyCommentText")) menu->addChild(copyStuffButton);
-		if (Utils::getBool("toggleCommentVisibility")) menu->addChild(markAsHiddenToggler);
-		if (!isOwnComment && fields->authorAccountID > 0) {
-			if (Utils::getBool("ignorePeople")) menu->addChild(ignoreButton);
-			if (Utils::getBool("favoriteUsers")) menu->addChild(favoriteButton);
-		}
-		if (Utils::getBool("translateComments")) menu->addChild(translateButton);
-
-		menu->setContentWidth(menuContentWidth);
-
-		const auto tempLabel = static_cast<CCLabelBMFont*>(dateLabel);
-		menu->setPositionX((dateLabel->getPositionX() - (dateLabel->getContentWidth() / 2.f)) + (isLargeComment ? -2.f : 7.5f));
-		if (static_cast<std::string>(tempLabel->getString()).length() > 12 && !isLargeComment) menu->setPositionX(menu->getPositionX() + 5.25f); // stupit edge case >:(
-		menu->setPositionY(dateLabel->getPositionY());
-
-		AxisLayout* layout = RowLayout::create()->setGap(-2.f)->setDefaultScaleLimits(dateLabelScale, dateLabelScale);
-		layout->ignoreInvisibleChildren(true);
-		menu->setLayout(layout);
-		menu->setID(MENU_ID);
-		menu->setAnchorPoint({1.f, .5f});
-		menu->setScale(Utils::getBool("largerButtons") ? 1.2f : 1.f);
-		this->m_mainLayer->addChild(menu);
-
-		menu->setTag(-1);
-
 		if (Utils::getBool("favoriteUsers") && Utils::contains<int>(manager->favoriteUsers, fields->authorAccountID) && !isOwnComment) {
-			menu->setTag(1);
 			MyCommentCell::recolorCellBackground();
-			MyCommentCell::hideButtons(menu);
-			menu->setTag(-1);
+			// MyCommentCell::hideButtons(menu);
 		} else if (Utils::getBool("ignorePeople") && Utils::contains<int>(manager->ignoredUsers, fields->authorAccountID) && !isOwnComment) {
 			MyCommentCell::passiveHidingComment("Comment from someone you ignored");
-			MyCommentCell::hideButtons(menu);
-			MyCommentCell::obfuscateUser(isLargeComment);
+			// MyCommentCell::hideButtons(menu);
+			// MyCommentCell::obfuscateUser(isLargeComment);
 		} else if (Utils::getBool("personalFilter") && !isOwnComment && string::containsAny(string::toLower(fields->originalCommentText), manager->dislikedWords)) {
 			MyCommentCell::passiveHidingComment("Comment contains word(s) you dislike");
-			MyCommentCell::hideButtons(menu, false);
+			// MyCommentCell::hideButtons(menu, false);
 		} else if (Utils::getBool("hideRoleplay") && !isOwnComment) { // roleplay filter (inaccurate?)
 			int numAsterisks = 0;
 			int numVerbs = 0;
@@ -136,7 +89,7 @@ class $modify(MyCommentCell, CommentCell) {
 			}
 			if (numAsterisks > 1 && numVerbs > 0) {
 				MyCommentCell::passiveHidingComment("Comment contains concerning roleplay");
-				MyCommentCell::hideButtons(menu, false);
+				// MyCommentCell::hideButtons(menu, false);
 			}
 		} else if (Utils::getBool("hideLinks") && !isOwnComment) {
 			const std::string& lowercasedComment = geode::utils::string::toLower(fields->originalCommentText);
@@ -155,33 +108,6 @@ class $modify(MyCommentCell, CommentCell) {
 
 		MyCommentCell::likeBaitExterminator(comment, isOwnComment);
 		if (isLargeComment) MyCommentCell::rescaleLargeCommentVCT();
-
-		if (isLargeComment || !commentTextLabel || (!isLargeComment && fields->originalCommentText.length() < 31)) return;
-		if (menu->getChildrenCount() < 1) return menu->removeMeAndCleanup();
-
-		const float scale = commentTextLabel->getScale();
-		if (scale <= 0.0f) return;
-
-		const float commentWidth = commentTextLabel->getContentWidth();
-		if (commentWidth <= 0.0f) return;
-
-		const float widthDiff = commentWidth - (menuContentWidth * menu->getScale());
-		if (widthDiff <= 0.0f) return;
-
-		const float finalCalculation = scale * (widthDiff / commentWidth) * .925f;
-		if (finalCalculation <= 0.0f) return;
-
-		commentTextLabel->setScale(finalCalculation);
-		if (Utils::isModLoaded("thesillydoggo.comment_emojis")) {
-			if (const auto toScale = this->getChildByIDRecursive("thesillydoggo.comment_emojis/comment-text-label")) {
-				toScale->setScale(finalCalculation);
-			}
-		}
-		if (Utils::isModLoaded("prevter.comment_emojis")) {
-			if (const auto toScale = this->getChildByIDRecursive("prevter.comment_emojis/comment-text-label")) {
-				toScale->setScale(finalCalculation);
-			}
-		}
 	}
 	void rescaleLargeCommentVCT() {
 		if (this->m_height == 36.f || !Utils::modEnabled() || !Utils::getBool("rescaleLargeComments")) return;
@@ -254,54 +180,6 @@ class $modify(MyCommentCell, CommentCell) {
 		newLabel->removeMeAndCleanup();
 		label->setVisible(true);
 		label->setOpacity(255);
-	}
-	void onVCTTrans(CCObject*) {
-		if (!Utils::modEnabled() || !Utils::getBool("translateComments")) return;
-		const auto fields = m_fields.self();
-		TranslateMenu* translateMenu = TranslateMenu::create(fields->originalCommentText);
-		if (!Utils::isModLoaded("timestepyt.deltarune_textboxes") && !CCKeyboardDispatcher::get()->getShiftKeyPressed()) {
-			return translateMenu->show();
-		}
-		TranslateMenu::encodeToURL(fields->originalCommentText);
-		const std::string& preferred = Utils::getString("preferredTranslator");
-		if (preferred == "Google") return translateMenu->onBoogleTranslate(nullptr);
-		if (preferred == "DeepL") return translateMenu->onDeepLTranslate(nullptr);
-		if (preferred == "LibreTranslate") return translateMenu->onLibreTranslate(nullptr);
-	}
-	void onVCTCopy(CCObject*) {
-		if (!Utils::modEnabled() || !Utils::getBool("copyCommentText")) return;
-		geode::utils::clipboard::write(m_fields->originalCommentText);
-		Notification::create("Comment text copied!")->show();
-	}
-	void onVCTHide(CCObject*) {
-		if (!Utils::modEnabled() || !Utils::getBool("toggleCommentVisibility") || !m_mainLayer) return;
-		MyCommentCell::hideCommentVCT();
-	}
-	void onVCTIgnore(CCObject*) {
-		if (!Utils::modEnabled() || !Utils::getBool("ignorePeople") || !m_mainLayer) return;
-		const auto fields = m_fields.self();
-		const int accID = fields->authorAccountID;
-		if (fields->authorUsername == Manager::getSharedInstance()->ownUsername) return Notification::create("You can't ignore yourself!")->show();
-		if (accID == 71) return Notification::create("Nice try, but you can't ignore RobTop!")->show();
-		if (accID < 1) return Notification::create("Oof! That's an unregistered user.")->show();
-		if (!Utils::addIgnoredUser(accID, fields->authorUsername)) return;
-		MyCommentCell::passiveHidingComment("Comment from someone you ignored");
-		MyCommentCell::hideButtons(this->m_mainLayer->getChildByID(MENU_ID));
-		Notification::create(fmt::format("{} was ignored!", fields->authorUsername))->show();
-	}
-	void onVCTFavorite(CCObject*) {
-		if (!Utils::modEnabled() || !Utils::getBool("favoriteUsers") || !m_mainLayer) return;
-		const auto fields = m_fields.self();
-		const int accID = fields->authorAccountID;
-		if (fields->authorUsername == Manager::getSharedInstance()->ownUsername) return Notification::create("You can't favorite yourself!")->show();
-		if (accID < 1) return Notification::create("Oof! That's an unregistered user.")->show();
-		if (!Utils::addFavoriteUser(accID, fields->authorUsername)) return;
-		const auto menu = this->m_mainLayer->getChildByID(MENU_ID);
-		menu->setTag(1);
-		MyCommentCell::recolorCellBackground();
-		MyCommentCell::hideButtons(menu);
-		menu->setTag(-1);
-		Notification::create(fmt::format("{} is now a favorite user!", fields->authorUsername))->show();
 	}
 	void passiveHidingComment(const std::string_view reason) {
 		if (!Utils::modEnabled() || !m_mainLayer) return;
@@ -455,5 +333,121 @@ class $modify(MyCommentCell, CommentCell) {
 
 		if (CCNode* playerIcon = m_mainLayer->getChildByIDRecursive("player-icon")) playerIcon->setVisible(false);
 		if (CCNode* percent = m_mainLayer->getChildByIDRecursive("percentage-label")) percent->setVisible(false);
+	}
+};
+
+class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
+	static void onModify(auto& self) {
+		(void) self.setHookPriority("CommentOptionsPopup::init", -3999); // using -3999 int prio because im doing stuff before AND after a function call and an enum would make it unclear. also -2123456789 prio on top
+	}
+	struct Fields {
+		geode::Ref<CommentCell> m_commentCell;
+	};
+	void onVCTTrans(CCObject*) {
+		if (!Utils::modEnabled() || !Utils::getBool("translateComments")) return;
+		const auto fields = modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data())->m_fields.self();
+		TranslateMenu* translateMenu = TranslateMenu::create(fields->originalCommentText);
+		if (!Utils::isModLoaded("timestepyt.deltarune_textboxes") && !CCKeyboardDispatcher::get()->getShiftKeyPressed()) {
+			return translateMenu->show();
+		}
+		TranslateMenu::encodeToURL(fields->originalCommentText);
+		const std::string& preferred = Utils::getString("preferredTranslator");
+		if (preferred == "Google") return translateMenu->onBoogleTranslate(nullptr);
+		if (preferred == "DeepL") return translateMenu->onDeepLTranslate(nullptr);
+		if (preferred == "LibreTranslate") return translateMenu->onLibreTranslate(nullptr);
+	}
+	void onVCTCopy(CCObject*) {
+		if (!Utils::modEnabled() || !Utils::getBool("copyCommentText")) return;
+		geode::utils::clipboard::write(modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data())->m_fields->originalCommentText);
+		Notification::create("Comment text copied!")->show();
+	}
+	void onVCTHide(CCObject*) {
+		if (!Utils::modEnabled() || !Utils::getBool("toggleCommentVisibility") || !m_mainLayer) return;
+		modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data())->hideCommentVCT();
+	}
+	void onVCTIgnore(CCObject*) {
+		if (!Utils::modEnabled() || !Utils::getBool("ignorePeople") || !m_mainLayer) return;
+		const auto comment = modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data());
+		const auto fields = comment->m_fields.self();
+		const int accID = fields->authorAccountID;
+		if (fields->authorUsername == Manager::getSharedInstance()->ownUsername) return Notification::create("You can't ignore yourself!")->show();
+		if (accID == 71) return Notification::create("Nice try, but you can't ignore RobTop!")->show();
+		if (accID < 1) return Notification::create("Oof! That's an unregistered user.")->show();
+		if (!Utils::addIgnoredUser(accID, fields->authorUsername)) return;
+		comment->passiveHidingComment("Comment from someone you ignored");
+		MyCommentCell::hideButtons(this->m_mainLayer->getChildByID(MENU_ID));
+		Notification::create(fmt::format("{} was ignored!", fields->authorUsername))->show();
+	}
+	void onVCTFavorite(CCObject*) {
+		if (!Utils::modEnabled() || !Utils::getBool("favoriteUsers") || !m_mainLayer) return;
+		const auto comment = modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data());
+		const auto fields = comment->m_fields.self();
+		const int accID = fields->authorAccountID;
+		if (fields->authorUsername == Manager::getSharedInstance()->ownUsername) return Notification::create("You can't favorite yourself!")->show();
+		if (accID < 1) return Notification::create("Oof! That's an unregistered user.")->show();
+		if (!Utils::addFavoriteUser(accID, fields->authorUsername)) return;
+		const auto menu = this->m_mainLayer->getChildByID(MENU_ID);
+		comment->recolorCellBackground();
+		MyCommentCell::hideButtons(menu);
+		Notification::create(fmt::format("{} is now a favorite user!", fields->authorUsername))->show();
+	}
+	bool init(GJComment* comment, bool p1) {
+		if (!CommentOptionsPopup::init(comment, p1)) return false;
+		if (!this->m_mainLayer || !Utils::modEnabled()) return true;
+
+		const auto fields = this->m_fields.self();
+		fields->m_commentCell = Manager::getSharedInstance()->currentComment;
+		Manager::getSharedInstance()->currentComment = nullptr;
+
+		const bool isOwnComment = utils::string::toLower(comment->m_userName) == Manager::getSharedInstance()->ownUsername;
+		constexpr float spriteScale = 1.35f;
+
+		CCSprite* copyButtonSprite = CCSprite::createWithSpriteFrameName("copy.png"_spr);
+		copyButtonSprite->setScale(spriteScale);
+		CCMenuItemSpriteExtra* copyStuffButton = CCMenuItemSpriteExtra::create(copyButtonSprite, this, menu_selector(MyCommentOptionsPopup::onVCTCopy));
+		copyStuffButton->setID("copy-button"_spr);
+
+		CCSprite* markAsHiddenSprite = CCSprite::createWithSpriteFrameName(modify_cast<MyCommentCell*>(fields->m_commentCell.data())->m_fields->isHidden ? "show.png"_spr : "hide.png"_spr);
+		markAsHiddenSprite->setID("mark-as-hidden"_spr);
+		CCSprite* markAsVisibleSprite = CCSprite::createWithSpriteFrameName(modify_cast<MyCommentCell*>(fields->m_commentCell.data())->m_fields->isHidden ? "hide.png"_spr : "show.png"_spr);
+		markAsVisibleSprite->setID("mark-as-visible"_spr);
+		CCMenuItemToggler* markAsHiddenToggler = CCMenuItemToggler::create(markAsHiddenSprite, markAsVisibleSprite, this, menu_selector(MyCommentOptionsPopup::onVCTHide));
+		markAsHiddenToggler->setID("hidden-toggler"_spr);
+
+		CCSprite* ignoreButtonSprite = CCSprite::createWithSpriteFrameName("ignore.png"_spr);
+		ignoreButtonSprite->setScale(spriteScale);
+		CCMenuItemSpriteExtra* ignoreButton = CCMenuItemSpriteExtra::create(ignoreButtonSprite, this, menu_selector(MyCommentOptionsPopup::onVCTIgnore));
+		ignoreButton->setID("ignore-button"_spr);
+
+		CCSprite* favoriteButtonSprite = CCSprite::createWithSpriteFrameName("favorite.png"_spr);
+		favoriteButtonSprite->setScale(0.9f);
+		CCMenuItemSpriteExtra* favoriteButton = CCMenuItemSpriteExtra::create(favoriteButtonSprite, this, menu_selector(MyCommentOptionsPopup::onVCTFavorite));
+		favoriteButton->setID("favorite-button"_spr);
+
+		CCSprite* translateButtonSprite = CCSprite::createWithSpriteFrameName("translate.png"_spr);
+		translateButtonSprite->setScale(spriteScale);
+		CCMenuItemSpriteExtra* translateButton = CCMenuItemSpriteExtra::create(translateButtonSprite, this, menu_selector(MyCommentOptionsPopup::onVCTTrans));
+		translateButton->setID("translate-button"_spr);
+
+		CCMenu* menu = CCMenu::create();
+		if (Utils::getBool("copyCommentText")) menu->addChild(copyStuffButton);
+		if (Utils::getBool("toggleCommentVisibility")) menu->addChild(markAsHiddenToggler);
+		if (!isOwnComment && modify_cast<MyCommentCell*>(fields->m_commentCell.data())->m_fields->authorAccountID > 0) {
+			if (Utils::getBool("ignorePeople")) menu->addChild(ignoreButton);
+			if (Utils::getBool("favoriteUsers")) menu->addChild(favoriteButton);
+		}
+		if (Utils::getBool("translateComments")) menu->addChild(translateButton);
+
+		menu->setContentWidth(200.f);
+		menu->setPosition(this->m_mainLayer->getContentSize() / 2.f);
+		menu->setPositionY(70.f);
+
+		menu->setLayout(RowLayout::create()->setGap(-2.f)->setDefaultScaleLimits(.5f, 1.f)->ignoreInvisibleChildren(true));
+		menu->setID(MENU_ID);
+		menu->setAnchorPoint({.5f, 1.f});
+		menu->setScale(Utils::getBool("largerButtons") ? 1.2f : 1.f);
+		this->m_mainLayer->addChild(menu);
+
+		return true;
 	}
 };

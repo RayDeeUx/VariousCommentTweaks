@@ -1,14 +1,14 @@
 {
-	"geode": "5.10.1",
+	"geode": "6.0.0",
 	"gd": {
-		"win": "2.2081",
-		"mac": "2.2081",
-		"ios": "2.2081",
-		"android": "2.2081"
+		"win": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091",
+		"android": "2.2091"
 	},
 	"id": "raydeeux.variouscommenttweaks",
 	"name": "VariousCommentTweaks",
-	"version": "v1.2.3",
+	"version": "v1.2.4",
 	"developer": "RayDeeUx",
 	"description": "Read the mod name. No, seriously, read it.",
 	"repository": "https://codeberg.org/RayDeeUx/VariousCommentTweaks",

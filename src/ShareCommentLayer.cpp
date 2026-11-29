@@ -4,7 +4,7 @@
 using namespace geode::prelude;
 
 class $modify(MyShareCommentLayer, ShareCommentLayer) {
-	bool init(gd::string title, int charLimit, CommentType type, int ID, gd::string desc) {
+	bool init(std::string title, int charLimit, CommentType type, int ID, std::string desc) {
 		if (!ShareCommentLayer::init(title, charLimit, type, ID, desc)) return false;
 		if (!Utils::modEnabled() || !Utils::getBool("copyCommentText") || !this->m_mainLayer || (type != CommentType::Account && type != CommentType::Level)) return true;
 

@@ -3,6 +3,8 @@
 // Manager.hpp structure by acaruso
 // reused with explicit permission and strong encouragement
 
+#include <asp/fs/std.hpp>
+
 using namespace geode::prelude;
 
 class Manager {
@@ -23,6 +25,8 @@ public:
 	std::string urlEncoded;
 
 	bool doNotHighlight = false;
+
+	geode::Ref<CommentCell> currentComment = nullptr;
 
 	// adapted from tastyforreal
 	std::unordered_map<std::string, std::string> languages = {

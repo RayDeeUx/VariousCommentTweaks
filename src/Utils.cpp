@@ -27,7 +27,7 @@ namespace Utils {
 
 	void writeToFile(const std::string_view fileName, int accountID, const std::string_view username) {
 		std::ofstream output;
-		output.open((Mod::get()->getConfigDir() / fileName), std::ios_base::app);
+		output.open((Mod::get()->getConfigDir() / fileName).toStdPath().unwrapOr(std::filesystem::path{}), std::ios_base::app);
 		output << std::endl << fmt::format("{} # [VCT] Username: {} [VCT] #", accountID, username);
 		output.close();
 	}
@@ -73,7 +73,7 @@ namespace Utils {
 		auto pathDislikedWords = (configDir / "dislikedWords.txt");
 		auto pathIgnoredUsers = (configDir / "ignoredUsers.txt");
 		auto pathFavoriteUsers = (configDir / "favoriteUsers.txt");
-		if (!std::filesystem::exists(pathDislikedWords)) {
+		if (pathDislikedWords.exists()) {
 			std::string content = R"(# hello there
 # this is the text file where you add phrases or words you don't want to see in comments
 # separate phrases/words by new lines like you see in this file
@@ -86,14 +86,14 @@ namespace Utils {
 # --raydeeux)";
 			(void) utils::file::writeString(pathDislikedWords, content);
 		} else {
-			std::ifstream dislikedWordsFile(pathDislikedWords);
+			std::ifstream dislikedWordsFile(pathDislikedWords.toStdPath().unwrapOrDefault());
 			std::string dislikedString;
 			while (std::getline(dislikedWordsFile, dislikedString)) {
 				if (dislikedString.starts_with('#') || dislikedString.empty()) continue;
 				manager->dislikedWords.push_back(utils::string::toLower(dislikedString));
 			}
 		}
-		if (!std::filesystem::exists(pathIgnoredUsers)) {
+		if (!pathIgnoredUsers.exists()) {
 			std::string content = R"(# hello there
 # this is the text file where you add user IDs of those whose comments you'd like to ignore
 # separate user IDs by new lines like you see in this file
@@ -106,7 +106,7 @@ namespace Utils {
 # --raydeeux)";
 			(void) utils::file::writeString(pathIgnoredUsers, content);
 		} else {
-			std::ifstream ignoredUsersFile(pathIgnoredUsers);
+			std::ifstream ignoredUsersFile(pathIgnoredUsers.toStdPath().unwrapOrDefault());
 			std::string ignoredUserString;
 			while (std::getline(ignoredUsersFile, ignoredUserString)) {
 				if (ignoredUserString.starts_with('#') || ignoredUserString.empty()) continue;
@@ -117,7 +117,7 @@ namespace Utils {
 					manager->ignoredUsers.push_back(ignoredUserID);
 			}
 		}
-		if (!std::filesystem::exists(pathFavoriteUsers)) {
+		if (!pathFavoriteUsers.exists()) {
 			std::string content = R"(# hello there
 # this is the text file where you add user IDs of those whose comments you'd like to highlight
 # separate user IDs by new lines like you see in this file
@@ -130,7 +130,7 @@ namespace Utils {
 # --raydeeux)";
 			(void) utils::file::writeString(pathFavoriteUsers, content);
 		} else {
-			std::ifstream favoriteUsersFile(pathFavoriteUsers);
+			std::ifstream favoriteUsersFile(pathFavoriteUsers.toStdPath().unwrapOrDefault());
 			std::string favoriteUserString;
 			while (std::getline(favoriteUsersFile, favoriteUserString)) {
 				if (favoriteUserString.starts_with('#') || favoriteUserString.empty()) continue;

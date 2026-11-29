@@ -1,4 +1,6 @@
 # VariousCommentTweaks Changelog
+## v1.2.4
+- 2.2091 as a game update was a net negative.
 ## v1.2.3
 - Minor refactors.
 ## v1.2.2

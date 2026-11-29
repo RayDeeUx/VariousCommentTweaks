@@ -24,7 +24,7 @@ bool TranslateMenu::init(const std::string& text) {
 	this->setTitle(fmt::format("From: {} • To: {}", sourceLanguage, Utils::getString("targetLanguage")));
 	this->setID("TranslateMenu"_spr);
 
-	this->m_title->limitLabelWidth(390.f, .9f, 0.001f);
+	this->m_title->setLimitLabelWidth(390.f, .9f, 0.001f);
 	this->m_title->setID("title"_spr);
 	this->m_bgSprite->setID("background"_spr);
 	TranslateMenu::encodeToURL(text);
