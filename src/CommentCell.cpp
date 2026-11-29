@@ -112,16 +112,16 @@ class $modify(MyCommentCell, CommentCell) {
 	void rescaleLargeCommentVCT() {
 		if (this->m_height == 36.f || !Utils::modEnabled() || !Utils::getBool("rescaleLargeComments")) return;
 		if (Utils::isModLoaded("thesillydoggo.comment_emojis")) {
-			if (const auto textAreaToScale = this->getChildByIDRecursive("thesillydoggo.comment_emojis/comment-text-area")) {
+			if (const auto textAreaToScale = this->getChildByIDRecursive("thesillydoggo.comment_emojis/comment-text-area-label")) {
 				textAreaToScale->setScale(textAreaToScale->getScale() * static_cast<float>(Utils::getDouble("largeRescaleFactor")));
 			}
 		}
 		if (Utils::isModLoaded("prevter.comment_emojis")) {
-			if (const auto textAreaToScale = this->getChildByIDRecursive("prevter.comment_emojis/comment-text-area")) {
+			if (const auto textAreaToScale = this->getChildByIDRecursive("prevter.comment_emojis/comment-text-area-label")) {
 				textAreaToScale->setScale(textAreaToScale->getScale() * static_cast<float>(Utils::getDouble("largeRescaleFactor")));
 			}
 		}
-		if (const auto textAreaToScale = this->getChildByIDRecursive("comment-text-area")) {
+		if (const auto textAreaToScale = this->getChildByIDRecursive("comment-text-area-label")) {
 			textAreaToScale->setScale(textAreaToScale->getScale() * static_cast<float>(Utils::getDouble("largeRescaleFactor")));
 		}
 	}
@@ -129,7 +129,7 @@ class $modify(MyCommentCell, CommentCell) {
 		if (!Utils::modEnabled() || !Utils::getBool("blendingComments")) return;
 		if (const auto label = this->getChildByIDRecursive("comment-text-label"); this->m_height == 36) return static_cast<CCLabelBMFont*>(label)->setBlendFunc({GL_ONE_MINUS_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA});
 
-		const auto commentTextArea = this->getChildByIDRecursive("comment-text-area");
+		const auto commentTextArea = this->getChildByIDRecursive("comment-text-area-label");
 		if (!commentTextArea) return;
 
 		const auto multilineBMFont = commentTextArea->getChildByType<MultilineBitmapFont>(0);
@@ -184,7 +184,9 @@ class $modify(MyCommentCell, CommentCell) {
 	void passiveHidingComment(const std::string_view reason) {
 		if (!Utils::modEnabled() || !m_mainLayer) return;
 		if (!m_fields->isHidden) MyCommentCell::hideCommentVCT(reason);
-		else if (const auto fakeLabel = this->m_mainLayer->getChildByID(REPLACEMENT_ID)) static_cast<CCLabelBMFont*>(fakeLabel)->setString(formattedReason);
+		else if (const auto fakeLabel = this->m_mainLayer->getChildByID(REPLACEMENT_ID)) {
+			static_cast<CCLabelBMFont*>(fakeLabel)->setString(formattedReason);
+		}
 	}
 	void hideCommentVCT(const std::string_view reason = "Comment was hidden manually") {
 		if (!Utils::modEnabled() || !m_mainLayer) return;
@@ -210,6 +212,11 @@ class $modify(MyCommentCell, CommentCell) {
 			replacement->setVisible(m_fields->isHidden);
 		}
 
+		for (CCNode* childNode : this->m_mainLayer->getChildrenExt<CCNode>()) {
+			if (!typeinfo_cast<EmoteSprite*>(childNode)) continue;
+			childNode->setVisible(!m_fields->isHidden);
+		}
+
 		CCLabelBMFont* fakeLabel = !replacement ? CCLabelBMFont::create(formattedReason, "chatFont.fnt") : nullptr;
 		if (fakeLabel) {
 			fakeLabel->setID(REPLACEMENT_ID);
@@ -223,12 +230,17 @@ class $modify(MyCommentCell, CommentCell) {
 
 		if (this->m_height == 36) {
 			const auto label = static_cast<CCLabelBMFont*>(this->getChildByIDRecursive("comment-text-label"));
-			if (const auto doggoNode = this->getChildByIDRecursive("thesillydoggo.comment_emojis/comment-text-label"))
+			const auto doggoNode = this->getChildByIDRecursive("thesillydoggo.comment_emojis/comment-text-label");
+			if (doggoNode) {
 				doggoNode->setVisible(isHiddenBefore);
-			if (const auto prevterNode = this->getChildByIDRecursive("prevter.comment_emojis/comment-text-label"))
+			}
+			const auto prevterNode = this->getChildByIDRecursive("prevter.comment_emojis/comment-text-label");
+			if (prevterNode) {
 				prevterNode->setVisible(isHiddenBefore);
-
-			else label->setVisible(isHiddenBefore);
+			}
+			if (!doggoNode && !prevterNode) {
+				label->setVisible(isHiddenBefore);
+			}
 
 			if (!fakeLabel) return;
 			fakeLabel->setColor(label->getColor());
@@ -237,14 +249,20 @@ class $modify(MyCommentCell, CommentCell) {
 			return fakeLabel->setScale(.7f);
 		}
 
-		const auto commentTextArea = this->getChildByIDRecursive("comment-text-area");
+		const auto commentTextArea = this->getChildByIDRecursive("comment-text-area-label");
 		if (!commentTextArea) return;
 
-		if (const auto doggoNode = this->getChildByIDRecursive("thesillydoggo.comment_emojis/comment-text-area"))
+		const auto doggoNode = this->getChildByIDRecursive("thesillydoggo.comment_emojis/comment-text-area-label");
+		if (doggoNode) {
 			doggoNode->setVisible(isHiddenBefore);
-		if (const auto prevterNode = this->getChildByIDRecursive("prevter.comment_emojis/comment-text-area"))
+		}
+		const auto prevterNode = this->getChildByIDRecursive("prevter.comment_emojis/comment-text-area-label");
+		if (prevterNode) {
 			prevterNode->setVisible(isHiddenBefore);
-		else commentTextArea->setVisible(isHiddenBefore);
+		}
+		if (!doggoNode && !prevterNode) {
+			commentTextArea->setVisible(isHiddenBefore);
+		}
 
 		if (!fakeLabel) return;
 
