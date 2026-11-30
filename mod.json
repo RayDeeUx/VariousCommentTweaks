@@ -128,6 +128,11 @@
 			"type": "bool",
 			"default": true
 		},
+		"humanHumanReadableTimestamps": {
+			"name": "Truly Human Readable Timestamps",
+			"type": "bool",
+			"default": true
+		},
 		"nameInButton": {
 			"name": "Show Level/List Name Instead of Level/List ID",
 			"description": "<cl>Original idea by moonfight.</c>\n\nWhen viewing comment histories, <co>replace</c> <cl>the level/list ID text</c> with <cl>the name of that level/list</c> <cy>if</c> <co>that level ID has been downloaded</c> <cy>or if</c> <co>that list ID has been added to your favorite lists</c>.",

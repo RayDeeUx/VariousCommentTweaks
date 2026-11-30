@@ -395,6 +395,22 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		MyCommentOptionsPopup::hideButtons(this->m_mainLayer->getChildByID(MENU_ID));
 		Notification::create(fmt::format("{} is now a favorite user!", fields->authorUsername))->show();
 	}
+	void addTheHumanHumanReadableTimestamp() const {
+		if (!this->m_comment || !this->m_mainLayer->getChildByID("date-label") || !this->m_mainLayer->getChildByType<CCLabelBMFont>(1) || (!this->m_mainLayer->getChildByID("date-label") != !this->m_mainLayer->getChildByType<CCLabelBMFont>(1))) return;
+
+		auto dateLabel = typeinfo_cast<CCLabelBMFont*>(this->m_mainLayer->getChildByID("date-label"));
+		if (!dateLabel) return;
+
+		auto humanReadableDateLabel = CCLabelBMFont::create(fmt::format("({:%A, %B %d, %Y %I:%M:%S %p UTC%Ez})", asp::localtime(asp::time::SystemTime::fromUnix(this->m_comment->m_uploadDateUnix).to_time_t())).c_str(), "chatFont.fnt");
+		humanReadableDateLabel->setID("truly-human-readable-unix-timestamp"_spr);
+		this->m_mainLayer->addChild(humanReadableDateLabel);
+
+		humanReadableDateLabel->setColor(dateLabel->getColor());
+		humanReadableDateLabel->setOpacity(dateLabel->getOpacity());
+		humanReadableDateLabel->setScale(dateLabel->getScale() * .9f);
+		humanReadableDateLabel->setPosition(dateLabel->getPosition());
+		humanReadableDateLabel->setPositionY(humanReadableDateLabel->getPositionY() - 1.f - (dateLabel->getContentHeight() / 2.f));
+	}
 	bool init(GJComment* comment, bool p1) {
 		if (!CommentOptionsPopup::init(comment, p1)) return false;
 		if (!this->m_mainLayer || !Utils::modEnabled()) return true;
@@ -504,6 +520,8 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		menu->setPositionY(menu->getPositionY() - (this->m_mainLayer->getChildByType<CCScale9Sprite>(0)->getContentHeight() / 2.f) - (menu->getContentHeight() / 3.f));
 		this->m_mainLayer->addChild(menu);
 
+		if (Utils::getBool("humanHumanReadableTimestamps")) MyCommentOptionsPopup::addTheHumanHumanReadableTimestamp();
+
 		return true;
 	}
 	void obfuscateUser() {
@@ -529,8 +547,8 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		if (!Utils::modEnabled() || !this->m_mainLayer) return;
 		const auto origComment = modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data());
 		if (!origComment) return;
-		if (!this->m_mainLayer->getChildByType<TextArea>(0)) return;
-		auto origCommentNode = this->m_mainLayer->getChildByType<TextArea>(0);
+		if (!this->m_mainLayer->getChildByID("comment-text-area-label") || !this->m_mainLayer->getChildByType<TextArea>(0) || (this->m_mainLayer->getChildByType<TextArea>(0) != this->m_mainLayer->getChildByID("comment-text-area-label"))) return;
+		auto origCommentNode = this->m_mainLayer->getChildByID("comment-text-area-label");
 		CCNode* tempNode = nullptr;
 		if (const auto fakeLabel = this->m_mainLayer->getChildByID(REPLACEMENT_ID)) {
 			tempNode = fakeLabel;
@@ -571,7 +589,7 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 	}
 	void recolorCellBackground() {
 		const auto origComment = modify_cast<MyCommentCell*>(this->m_fields->m_commentCell.data());
-		if (!Utils::modEnabled() || !Utils::getBool("favoriteUsers") || !this->m_mainLayer || this->m_mainLayer->getChildByID(FAVORITE_USER_HIGHLIGHT) || Manager::getSharedInstance()->doNotHighlight || origComment->m_accountComment || !this->m_mainLayer->getChildByType<CCScale9Sprite>(0)) return;
+		if (!Utils::modEnabled() || !Utils::getBool("favoriteUsers") || !this->m_mainLayer || this->m_mainLayer->getChildByID(FAVORITE_USER_HIGHLIGHT) || Manager::getSharedInstance()->doNotHighlight || origComment->m_accountComment || (!this->m_mainLayer->getChildByID("background") || !this->m_mainLayer->getChildByType<CCScale9Sprite>(0) || (this->m_mainLayer->getChildByID("background") != this->m_mainLayer->getChildByType<CCScale9Sprite>(0)))) return;
 		const bool isHidden = !origComment->m_fields->isHidden;
 		CCScale9Sprite* bg = this->m_mainLayer->getChildByType<CCScale9Sprite>(0);
 		CCLayerColor* highlight = CCLayerColor::create(Utils::getColorAlpha("favoriteUserColor"));
