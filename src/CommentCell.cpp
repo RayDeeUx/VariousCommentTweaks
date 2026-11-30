@@ -407,9 +407,9 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 
 		humanReadableDateLabel->setColor(dateLabel->getColor());
 		humanReadableDateLabel->setOpacity(dateLabel->getOpacity());
-		humanReadableDateLabel->setScale(dateLabel->getScale() * .9f);
+		humanReadableDateLabel->setScale(dateLabel->getScale() * .8f);
 		humanReadableDateLabel->setPosition(dateLabel->getPosition());
-		humanReadableDateLabel->setPositionY(humanReadableDateLabel->getPositionY() - 1.f - (dateLabel->getContentHeight() / 2.f));
+		humanReadableDateLabel->setPositionY(humanReadableDateLabel->getPositionY() - .85f - (dateLabel->getContentHeight() / 2.f));
 	}
 	bool init(GJComment* comment, bool p1) {
 		if (!CommentOptionsPopup::init(comment, p1)) return false;
