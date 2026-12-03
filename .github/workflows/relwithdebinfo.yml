@@ -42,8 +42,8 @@ jobs:
           build-config: RelWithDebInfo
           export-pdb: true
           export-symbols: true
-          bindings: RayDeeUx/bindings
-          bindings-ref: "LevelListCell"
+          # bindings: RayDeeUx/bindings
+          # bindings-ref: "LevelListCell"
           combine: true
           target: ${{ matrix.config.target }}
 
