@@ -401,7 +401,11 @@ class $modify(MyCommentOptionsPopup, CommentOptionsPopup) {
 		auto dateLabel = typeinfo_cast<CCLabelBMFont*>(this->m_mainLayer->getChildByID("date-label"));
 		if (!dateLabel) return;
 
+		#ifndef GEODE_IS_WINDOWS
 		auto humanReadableDateLabel = CCLabelBMFont::create(fmt::format("({:%A, %B %d, %Y %I:%M:%S %p UTC%Ez})", asp::localtime(asp::time::SystemTime::fromUnix(this->m_comment->m_uploadDateUnix).to_time_t())).c_str(), "chatFont.fnt");
+		#else
+		auto humanReadableDateLabel = CCLabelBMFont::create(fmt::format("({:%A, %B %d, %Y %I:%M:%S %p (local time)})", asp::localtime(asp::time::SystemTime::fromUnix(this->m_comment->m_uploadDateUnix).to_time_t())).c_str(), "chatFont.fnt");
+		#endif
 		humanReadableDateLabel->setID("truly-human-readable-unix-timestamp"_spr);
 		this->m_mainLayer->addChild(humanReadableDateLabel);
 
