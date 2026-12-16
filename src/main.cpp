@@ -15,19 +15,19 @@ $on_mod(Loaded) {
 		if (sourceLanguage == "Detect language") sourceLanguage = "Auto";
 		std::string otherLanguage = Utils::getString("targetLanguage");
 		if (otherLanguage == "Detect language") otherLanguage = "Auto";
-		const auto title = typeinfo_cast<CCLabelBMFont*>(CCScene::get()->querySelector("TranslateMenu > main-layer > title"));
+		const auto title = typeinfo_cast<geode::Label*>(CCScene::get()->querySelector("TranslateMenu > main-layer > title"));
 		if (!title) return;
 		title->setString(fmt::format("From: {} • To: {}", sourceLanguage, otherLanguage).c_str());
-		title->limitLabelWidth(390.f, .9f, 0.001f);
+		title->setLimitLabelWidth(390.f, .9f, 0.001f);
 	});
 	listenForSettingChanges<std::string>("targetLanguage", [](std::string targetLanguage) {
 		if (targetLanguage == "Detect language") targetLanguage = "Auto";
 		std::string otherLanguage = Utils::getString("sourceLanguage");
 		if (otherLanguage == "Detect language") otherLanguage = "Auto";
-		const auto title = typeinfo_cast<CCLabelBMFont*>(CCScene::get()->querySelector("TranslateMenu > main-layer > title"));
+		const auto title = typeinfo_cast<geode::Label*>(CCScene::get()->querySelector("TranslateMenu > main-layer > title"));
 		if (!title) return;
 		title->setString(fmt::format("From: {} • To: {}", otherLanguage, targetLanguage).c_str());
-		title->limitLabelWidth(390.f, .9f, 0.001f);
+		title->setLimitLabelWidth(390.f, .9f, 0.001f);
 	});
 	listenForSettingChanges<bool>("rescaleLargeComments", [](bool rescaleLargeComments) {
 		if (!rescaleLargeComments) return;

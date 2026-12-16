@@ -9,8 +9,6 @@
 #define FAVORITE_USER_HIGHLIGHT "favorite-user-highlight"_spr
 #define formattedReason fmt::format("[{}]", reason).c_str()
 
-// CommentOptionsPopup
-
 using namespace geode::prelude;
 
 class $modify(MyCommentCell, CommentCell) {

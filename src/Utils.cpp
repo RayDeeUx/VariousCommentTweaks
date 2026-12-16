@@ -73,7 +73,7 @@ namespace Utils {
 		auto pathDislikedWords = (configDir / "dislikedWords.txt");
 		auto pathIgnoredUsers = (configDir / "ignoredUsers.txt");
 		auto pathFavoriteUsers = (configDir / "favoriteUsers.txt");
-		if (pathDislikedWords.exists()) {
+		if (!pathDislikedWords.exists()) {
 			std::string content = R"(# hello there
 # this is the text file where you add phrases or words you don't want to see in comments
 # separate phrases/words by new lines like you see in this file
